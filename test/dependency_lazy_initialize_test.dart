@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:depend/depend.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -145,5 +147,199 @@ void main() {
       expect(service, isA<_AsyncService>());
       expect(service.name, 'my-service');
     });
+  });
+
+  group('LazyGet dispose', () {
+    test('повторяет создание, если фабрика упала', () {
+      var calls = 0;
+      final lazy = LazyGet<int>(() {
+        if (++calls == 1) throw StateError('first call fails');
+        return 42;
+      });
+
+      expect(() => lazy.instance, throwsStateError);
+      expect(lazy.instance, 42);
+    });
+
+    test('не вызывает фабрику, если объект не создавали', () {
+      var calls = 0;
+      var disposed = 0;
+      LazyGet<int>(() => ++calls, dispose: (_) => disposed++).dispose();
+
+      expect(calls, 0);
+      expect(disposed, 0);
+    });
+
+    test('повторный dispose не закрывает объект второй раз', () {
+      var disposed = 0;
+      final lazy = LazyGet<int>(() => 1, dispose: (_) => disposed++);
+
+      expect(lazy.instance, 1);
+      lazy
+        ..dispose()
+        ..dispose();
+
+      expect(disposed, 1);
+    });
+
+    test('исключение в dispose не приводит к повторному закрытию', () {
+      var disposed = 0;
+      final lazy = LazyGet<int>(
+        () => 1,
+        dispose: (_) {
+          disposed++;
+          throw StateError('dispose failed');
+        },
+      );
+
+      expect(lazy.instance, 1);
+      expect(lazy.dispose, throwsStateError);
+      lazy.dispose();
+
+      expect(disposed, 1);
+    });
+
+    test('после dispose создаёт объект заново', () {
+      var calls = 0;
+      final lazy = LazyGet<int>(() => ++calls);
+
+      expect(lazy.instance, 1);
+      lazy.dispose();
+
+      expect(lazy.instance, 2);
+    });
+  });
+
+  group('LazyFutureGet dispose', () {
+    test('кэширует null', () async {
+      var calls = 0;
+      final lazy = LazyFutureGet<int?>(() async {
+        calls++;
+        return null;
+      });
+
+      await lazy.instance;
+      await lazy.instance;
+
+      expect(calls, 1);
+    });
+
+    test('повторяет загрузку после ошибки', () async {
+      var calls = 0;
+      final lazy = LazyFutureGet<int>(() async {
+        if (++calls == 1) throw StateError('first call fails');
+        return 42;
+      });
+
+      await expectLater(lazy.instance, throwsStateError);
+      expect(await lazy.instance, 42);
+    });
+
+    test('повторяет загрузку после синхронного исключения', () async {
+      var calls = 0;
+      final lazy = LazyFutureGet<int>(() {
+        if (++calls == 1) throw StateError('first call fails');
+        return Future.value(42);
+      });
+
+      await expectLater(lazy.instance, throwsStateError);
+      expect(await lazy.instance, 42);
+    });
+
+    test('не вызывает фабрику, если объект не создавали', () async {
+      var calls = 0;
+      var disposed = 0;
+      LazyFutureGet<int>(
+        () async => ++calls,
+        dispose: (_) => disposed++,
+      ).dispose();
+      await pumpEventQueue();
+
+      expect(calls, 0);
+      expect(disposed, 0);
+    });
+
+    test('закрывает объект, загрузка которого шла во время dispose', () async {
+      final gate = Completer<int>();
+      final disposed = <int>[];
+      final lazy = LazyFutureGet<int>(() => gate.future, dispose: disposed.add);
+
+      final loading = lazy.instance;
+      lazy.dispose();
+      gate.complete(1);
+      await loading;
+      await pumpEventQueue();
+
+      expect(disposed, [1]);
+    });
+
+    test('повторный dispose не закрывает объект второй раз', () async {
+      final disposed = <int>[];
+      final lazy = LazyFutureGet<int>(() async => 1, dispose: disposed.add);
+
+      await lazy.instance;
+      lazy
+        ..dispose()
+        ..dispose();
+      await pumpEventQueue();
+
+      expect(disposed, [1]);
+    });
+
+    test('после dispose загружает объект заново', () async {
+      var calls = 0;
+      final lazy = LazyFutureGet<int>(() async => ++calls);
+
+      expect(await lazy.instance, 1);
+      lazy.dispose();
+
+      expect(await lazy.instance, 2);
+    });
+
+    test('упавшая старая загрузка не сбрасывает новую', () async {
+      final first = Completer<int>();
+      final loads = [first.future, Future.value(2)];
+      var calls = 0;
+      final lazy = LazyFutureGet<int>(() => loads[calls++]);
+
+      final failing = lazy.instance;
+      lazy.dispose();
+      final current = lazy.instance;
+      first.completeError(StateError('old load failed'));
+      await expectLater(failing, throwsStateError);
+
+      expect(identical(lazy.instance, current), isTrue);
+      expect(calls, 2);
+    });
+
+    test('упавшая загрузка не вызывает dispose', () async {
+      var disposed = 0;
+      final lazy = LazyFutureGet<int>(
+        () async => throw StateError('load failed'),
+        dispose: (_) => disposed++,
+      );
+
+      final failing = lazy.instance;
+      lazy.dispose();
+      await expectLater(failing, throwsStateError);
+      await pumpEventQueue();
+
+      expect(disposed, 0);
+    });
+  });
+
+  test('LazyGet и LazyFutureGet закрываются через LazyDisposable', () async {
+    final disposed = <int>[];
+    final sync = LazyGet<int>(() => 1, dispose: disposed.add);
+    final future = LazyFutureGet<int>(() async => 2, dispose: disposed.add);
+
+    expect(sync.instance, 1);
+    await future.instance;
+    for (final lazy in <LazyDisposable>[sync, future]) {
+      lazy.dispose();
+    }
+    await pumpEventQueue();
+
+    expect(disposed, [1, 2]);
   });
 }

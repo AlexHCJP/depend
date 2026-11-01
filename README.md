@@ -72,6 +72,8 @@
   - [Example 4: Lazy Initialization](#example-4-lazy-initialization)
     - [Using `LazyGet` for Synchronous Dependencies](#using-lazyget-for-synchronous-dependencies)
     - [Using `LazyFutureGet` for Asynchronous Dependencies](#using-lazyfutureget-for-asynchronous-dependencies)
+    - [Disposing Lazy Dependencies](#disposing-lazy-dependencies)
+- [Example App](#example-app)
 - [Migration Guide](#migration-guide)
 - [Code Coverage](#code-coverage)
 
@@ -190,9 +192,9 @@ final RootContainer dep = await RootFactory().create();
 
 DependencyProvider<RootContainer>(
   dependency: dep,
-  builder: () => YourWidget();
+  builder: () => YourWidget(),
   // or
-  child: YourWidget()
+  child: YourWidget(),
 )
 
 class YourWidget extends StatelessWidget {
@@ -215,6 +217,8 @@ DependencyScope<RootContainer, RootFactory>(
     ),
 ```
 
+The scope creates the container once and disposes it when removed. Rebuilds keep it, so `factory: RootFactory()` inside `build` is safe. To get a new container, change the key: `key: ValueKey(userId)`.
+
 ---
 
 ### Example 4: Lazy Initialization
@@ -225,18 +229,17 @@ The library provides `LazyGet` and `LazyFutureGet` classes for lazy initializati
 
 ```dart
 class RootContainer extends DependencyContainer {
+  RootContainer({required this.apiService});
+
   // Service will be created only when accessed for the first time
   final LazyGet<ApiService> apiService;
-  final LazyGet<DatabaseService> database;
 }
 
-class RootDependencyFactory extends DependencyFactory<RootContainer> {
-  RootContainer create() {
-     return RootContainer(
-        apiService: lazyGet(ApiService.initialize),
-        database: lazyGet(DatabaseService.initialize),
-     );
-  }
+class RootFactory extends DependencyFactory<RootContainer> {
+  @override
+  RootContainer create() => RootContainer(
+    apiService: LazyGet(ApiService.new),
+  );
 }
 
 // Usage in widgets
@@ -244,53 +247,78 @@ class MyWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final container = DependencyProvider.of<RootContainer>(context);
-    
+
     // ApiService is created only at this moment
-    final api = container.apiService();
-    
-    return Text('Service initialized: ${api}'); // Instance: ApiService
+    final api = container.apiService.instance;
+
+    return Text('Service initialized: $api');
   }
 }
 ```
+
+A factory that returns `null` runs again on the next access: `LazyGet` caches only non-null values.
 
 #### Using `LazyFutureGet` for Asynchronous Dependencies
 
 ```dart
 class RootContainer extends DependencyContainer {
+  RootContainer({required this.database});
+
   final LazyFutureGet<DatabaseService> database;
-      
-  final LazyFutureGet<AuthService> authService;
 }
 
-class RootDependencyFactory extends DependencyFactory<RootContainer> {
-  RootContainer create() {
-     return RootContainer(
-        apiService: lazyFutureGet(ApiService.initialize),
-        database: lazyFutureGet(DatabaseService.initialize),
-     );
-  }
-}
-
-// Usage in widgets
-class MyWidget extends StatelessWidget {
+class RootFactory extends DependencyFactory<RootContainer> {
   @override
-  Widget build(BuildContext context) {
-    final container = DependencyProvider.of<RootContainer>(context);
-    
-    return FutureBuilder<DatabaseService>(
-      // Database is initialized only when this widget is built
-      future: container.database(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return CircularProgressIndicator();
-        }
-        
-        return Text('Database ready: ${snapshot.data?.isConnected}');
-      },
-    );
-  }
+  RootContainer create() => RootContainer(
+    database: LazyFutureGet(DatabaseService.initialize),
+  );
 }
 ```
+
+Read it in a widget that keeps the `Future` between builds, or from your logic:
+
+```dart
+final database = await container.database.instance;
+```
+
+Concurrent reads share one load. If the load fails, the next `instance` access tries again.
+
+#### Disposing Lazy Dependencies
+
+Pass a `dispose` callback and call `dispose()` on each lazy field from the container:
+
+```dart
+class RootContainer extends DependencyContainer {
+  RootContainer({required this.database, required this.apiService});
+
+  final LazyFutureGet<DatabaseService> database;
+  final LazyGet<ApiService> apiService;
+
+  @override
+  void dispose() {
+    // Dispose dependents first.
+    apiService.dispose();
+    database.dispose();
+    super.dispose();
+  }
+}
+
+class RootFactory extends DependencyFactory<RootContainer> {
+  @override
+  RootContainer create() => RootContainer(
+    apiService: LazyGet(ApiService.new, dispose: (api) => api.close()),
+    database: LazyFutureGet(
+      DatabaseService.initialize,
+      dispose: (database) => database.close(),
+    ),
+  );
+}
+```
+
+- If nothing was created, the factory is not called and the callback does not run.
+- Calling `dispose()` twice closes the object once.
+- `LazyFutureGet` runs the callback asynchronously. If the load is still in progress, the object is closed as soon as it finishes.
+- The next `instance` access after `dispose()` creates a new object, which has to be disposed again.
 
 **Benefits of Lazy Initialization:**
 
@@ -299,6 +327,10 @@ class MyWidget extends StatelessWidget {
 - **Flexible Initialization:** You can control when heavy operations are performed
 - **Simple API:** Easy to use with both sync and async dependencies
 
+
+## Example App
+
+[`example/`](example) is a todo app with nested scopes, lazy dependencies, Clean Architecture layers and widget tests that replace dependencies through a factory.
 
 ## Codecov
 

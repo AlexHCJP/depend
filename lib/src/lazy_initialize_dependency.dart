@@ -1,3 +1,11 @@
+/// Something that holds a lazily created object and can release it.
+///
+/// Implemented by [LazyGet] and [LazyFutureGet].
+abstract interface class LazyDisposable {
+  /// Releases the created object, if there is one.
+  void dispose();
+}
+
 /// A simple class for lazy initialization of dependencies.
 /// This class allows you to define a factory function that will be called only when the instance is accessed for the first time.
 /// Example usage:
@@ -6,7 +14,7 @@
 /// // The ApiService instance is not created yet.
 /// final serviceInstance = container.lazyService.instance; // Now the ApiService is created.
 /// ```
-class LazyGet<T> {
+class LazyGet<T> implements LazyDisposable {
   /// Creates a [LazyGet] instance with the provided factory function.
   /// The factory function will be called only when the instance is accessed for the first time.
   /// Example usage:
@@ -15,18 +23,28 @@ class LazyGet<T> {
   /// // The ApiService instance is not created yet.
   /// final serviceInstance = container.lazyService.instance; // Now the ApiService is created.
   /// ```
-  LazyGet(this._factory);
+  LazyGet(this._factory, {void Function(T instance)? dispose})
+    : _dispose = dispose;
 
   final T Function() _factory;
+  final void Function(T instance)? _dispose;
   T? _instance;
 
   /// Returns the instance of the dependency. If the instance has not been created yet, it will be created using the factory function.
-  T get instance {
-    if (_instance != null) {
-      return _instance as T;
-    }
-    _instance ??= _factory();
-    return _instance as T;
+  ///
+  /// A `null` result is not cached: the factory runs again on the next access.
+  T get instance => _instance ??= _factory();
+
+  /// Passes the created instance to the `dispose` callback and forgets it.
+  ///
+  /// Does nothing if there is no instance, so it is safe to call repeatedly.
+  /// The next [instance] access creates a new one, which has to be disposed
+  /// again.
+  @override
+  void dispose() {
+    final instance = _instance;
+    _instance = null;
+    if (instance != null) _dispose?.call(instance);
   }
 }
 
@@ -37,33 +55,49 @@ class LazyGet<T> {
 /// ```dart
 /// final lazyService = LazyFutureGet(() async => await ApiService().init());
 /// // The ApiService instance is not created yet.
-/// final serviceInstance = await container.lazyService(); // Now the ApiService is created.
+/// final serviceInstance = await container.lazyService.instance; // Now the ApiService is created.
 /// ```
-class LazyFutureGet<T> {
+class LazyFutureGet<T> implements LazyDisposable {
   /// Creates a [LazyFutureGet] instance with the provided factory function.
   /// The factory function should return a [Future] that will be awaited when the instance is accessed for the first time.
   /// Example usage:
   /// ```dart
   /// final lazyService = LazyFutureGet(() async => await ApiService().init());
   /// // The ApiService instance is not created yet.
-  /// final serviceInstance = await container.lazyService(); // Now the ApiService is created.
+  /// final serviceInstance = await container.lazyService.instance; // Now the ApiService is created.
   /// ```
-  LazyFutureGet(this._factory);
+  LazyFutureGet(this._factory, {void Function(T instance)? dispose})
+    : _dispose = dispose;
 
   final Future<T> Function() _factory;
-  T? _instance;
-  Future<T>? _pendingFuture;
+  final void Function(T instance)? _dispose;
+  Future<T>? _future;
 
   /// Returns a [Future] that resolves to the instance of the dependency. If the instance has not been created yet, it will be created using the factory function.
-  Future<T> get instance {
-    if (_instance != null) {
-      return Future.value(_instance);
-    }
-    _pendingFuture ??= _factory().then((value) {
-      _instance = value;
-      _pendingFuture = null;
-      return value;
+  Future<T> get instance => _future ??= _load();
+
+  Future<T> _load() {
+    late final Future<T> future;
+    // ignore: join_return_with_assignment
+    future = Future.sync(_factory).catchError((
+      Object error,
+      StackTrace stackTrace,
+    ) {
+      if (identical(_future, future)) _future = null;
+      Error.throwWithStackTrace(error, stackTrace);
     });
-    return _pendingFuture!;
+    return future;
+  }
+
+  /// Passes the instance to the `dispose` callback and forgets it.
+  ///
+  /// The callback runs asynchronously: after the load finishes if it is still
+  /// in progress, and not at all if the load fails. Safe to call repeatedly.
+  /// The next [instance] access loads a new one, which has to be disposed
+  /// again.
+  @override
+  void dispose() {
+    if (_dispose != null) _future?.then<void>(_dispose, onError: (Object _) {});
+    _future = null;
   }
 }

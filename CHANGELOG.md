@@ -1,3 +1,18 @@
+## 5.2.0
+
+* Add the `LazyDisposable` interface, implemented by `LazyGet` and `LazyFutureGet`
+* Add an optional `dispose` callback and a `dispose()` method to `LazyGet` and `LazyFutureGet`. The factory is not called if nothing was created, and the next `instance` access after `dispose()` creates a new object
+* Fix `DependencyScope` recreating the container and losing the subtree state on every parent rebuild
+* Fix `DependencyScope` leaking a container still being created when the scope was removed, and disposing a container twice
+* Fix a synchronous throw in `DependencyFactory.create` bypassing `errorBuilder`
+* **Behavior change:** `DependencyScope` reads `factory` once, a new factory no longer recreates the container. Give the scope a new key instead, e.g. `ValueKey(userId)`
+* Fix `LazyFutureGet` caching a failed load forever: the next `instance` access retries
+* Fix `LazyFutureGet` calling the factory again when it resolved to `null`
+* Fix `LazyGet` and `LazyFutureGet` documentation examples that used a call instead of `.instance`
+* Rewrite the example as a todo app with nested scopes, Clean Architecture layers and widget tests
+* Fix the lazy initialization examples in the README
+* Run CI on the Flutter version from `.fvmrc`, also on `master` and on test changes
+
 ## 5.1.5
 
 * Fix `homepage`: pointed at `www.contributors.info`, a host that does not resolve; it now points at the repository

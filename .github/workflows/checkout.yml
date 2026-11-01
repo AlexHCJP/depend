@@ -10,11 +10,17 @@ on:
     branches: [ "master" ]
     paths:
       - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - '.fvmrc'
       - '.github/**'
   push:
-    branches: [ "dev" ]
+    branches: [ "dev", "master" ]
     paths:
       - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - '.fvmrc'
       - '.github/**'
 
 jobs:
@@ -28,8 +34,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
-          flutter-version: 3.10.0
+          flutter-version-file: .fvmrc
 
       - name: Install dependencies
         run: flutter pub get

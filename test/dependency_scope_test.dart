@@ -89,45 +89,5 @@ void main() {
       // Ожидаем, что будет отображено сообщение об ошибке
       await expectLater(find.byType(ErrorWidget), findsOneWidget);
     });
-
-    testWidgets('calls dispose when the widget is disposed', (tester) async {
-      // Строим виджет
-      await tester.pumpWidget(
-        DependencyScope<MockDependencyContainer, MockDependencyFactory>(
-          factory: MockDependencyFactory(),
-          builder: (context) => Container(),
-        ),
-      );
-
-      // Ожидаем инициализацию
-      await tester.pumpAndSettle();
-
-      await tester.pumpWidget(Container());
-    });
-
-    testWidgets('re-initializes when injection changes', (tester) async {
-      // Строим первый виджет
-      await tester.pumpWidget(
-        DependencyScope<MockDependencyContainer, MockDependencyFactory>(
-          factory: MockDependencyFactory(),
-          builder: (context) => Container(),
-        ),
-      );
-
-      // Завершаем первую инициализацию
-      await tester.pumpAndSettle();
-
-      // Строим новый виджет с другой зависимостью
-      await tester.pumpWidget(
-        DependencyScope<MockDependencyContainer, MockDependencyFactory>(
-          factory: MockDependencyFactory(),
-          builder: (context) => Container(),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      // Проверяем, что инициализация новой зависимости произошла
-    });
   });
 }

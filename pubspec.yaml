@@ -1,6 +1,6 @@
 name: depend
 description: "depend simplifies dependency management in Flutter apps, providing easy initialization and access to services across the widget tree."
-version: 5.1.5
+version: 5.2.0
 
 homepage: https://github.com/AlexHCJP/depend
 repository: https://github.com/AlexHCJP/depend
@@ -28,7 +28,7 @@ platforms:
 
 environment:
   sdk: ^3.11.0
-  flutter: ">=1.17.0"
+  flutter: ">=3.41.0"
 
 dependencies:
   flutter:
@@ -39,4 +39,3 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
-  mocktail: ^1.0.4

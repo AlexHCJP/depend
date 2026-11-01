@@ -4,8 +4,11 @@ import 'package:flutter/widgets.dart';
 /// A widget that initializes and provides a [DependencyContainer] to its subtree.
 ///
 /// [DependencyScope] manages the lifecycle of the dependency by:
-/// - Initializing it using the `factory`'s [DependencyFactory.create] method.
-/// - Disposing of it when it is no longer needed or replaced.
+/// - Initializing it once using the `factory`'s [DependencyFactory.create] method.
+/// - Disposing of it when the widget is removed from the tree.
+///
+/// Rebuilds keep the container, even with a new factory instance. To get a new
+/// container give the scope a new key, e.g. `ValueKey(userId)`.
 ///
 /// This widget is useful for scoping dependencies to a specific portion of the widget tree.
 ///
@@ -47,9 +50,8 @@ class DependencyScope<
 
   /// A factory that provides the logic to create the dependency asynchronously.
   ///
-  /// This factory allows the [DependencyScope] to initialize the [DependencyContainer]
-  /// dynamically. If the [factory] changes during the widget's lifecycle, the
-  /// old dependency will be disposed, and a new one will be created.
+  /// It is read once, when the widget is inserted into the tree. A different
+  /// factory on a later rebuild is ignored: change the key of the scope instead.
   ///
   /// Example:
   /// ```dart
@@ -82,42 +84,33 @@ class _DependencyScopeState<
   F extends DependencyFactory<T>
 >
     extends State<DependencyScope<T, F>> {
-  T? _dependency;
+  late final Future<T> _future;
 
   @override
   void initState() {
     super.initState();
-  }
-
-  @override
-  void didUpdateWidget(covariant DependencyScope<T, F> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    // Dispose of the old dependency and initialize the new one if it has changed.
-    if (widget.factory != oldWidget.factory) {
-      _dependency?.dispose.call();
-    }
+    _future = Future.sync(widget.factory.create);
   }
 
   @override
   void dispose() {
-    // Dispose of the managed dependency when the widget is removed from the tree.
-    _dependency?.dispose.call();
+    // Also covers a container that is still being created: it is disposed as
+    // soon as it is ready. Nothing to dispose if creation failed.
+    _future.then<void>(
+      (dependency) => dependency.dispose(),
+      onError: (Object _) {},
+    );
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
-    future: Future.value(widget.factory.create()),
+    future: _future,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         // Display the error widget if an error occurs during initialization.
         return widget.errorBuilder?.call(snapshot.error) ??
             ErrorWidget(snapshot.error!);
-      }
-
-      if (snapshot.hasData) {
-        _dependency = snapshot.requireData;
       }
 
       return switch (snapshot.connectionState) {
