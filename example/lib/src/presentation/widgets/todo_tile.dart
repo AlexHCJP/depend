@@ -1,5 +1,5 @@
 import 'package:example/src/domain/entities/todo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class TodoTile extends StatelessWidget {
   const TodoTile({

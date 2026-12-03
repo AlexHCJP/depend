@@ -3,7 +3,7 @@ import 'package:example/src/di/app_container.dart';
 import 'package:example/src/di/app_factory.dart';
 import 'package:example/src/presentation/pages/home_page.dart';
 import 'package:example/src/presentation/widgets/error_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The root of the app. Two nested scopes:
 ///

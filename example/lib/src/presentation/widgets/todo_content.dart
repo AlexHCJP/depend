@@ -4,8 +4,8 @@ import 'package:example/src/presentation/cubit/todo_state.dart';
 import 'package:example/src/presentation/widgets/add_todo_field.dart';
 import 'package:example/src/presentation/widgets/todo_filter_bar.dart';
 import 'package:example/src/presentation/widgets/todo_tile.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The input, the filters and the tasks of a loaded list.
 class TodoContent extends StatelessWidget {
