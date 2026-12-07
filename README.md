@@ -72,6 +72,7 @@
   - [Example 4: Lazy Initialization](#example-4-lazy-initialization)
     - [Using `LazyGet` for Synchronous Dependencies](#using-lazyget-for-synchronous-dependencies)
     - [Using `LazyFutureGet` for Asynchronous Dependencies](#using-lazyfutureget-for-asynchronous-dependencies)
+    - [Using `TransientGet` for a New Object on Every Access](#using-transientget-for-a-new-object-on-every-access)
     - [Disposing Lazy Dependencies](#disposing-lazy-dependencies)
 - [Example App](#example-app)
 - [Migration Guide](#migration-guide)
@@ -223,7 +224,7 @@ The scope creates the container once and disposes it when removed. Rebuilds keep
 
 ### Example 4: Lazy Initialization
 
-The library provides `LazyGet` and `LazyFutureGet` classes for lazy initialization of services. Dependencies are created only when they are first accessed, which improves application startup time.
+The library provides `LazyGet` and `LazyFutureGet` classes for lazy initialization of services. Dependencies are created only when they are first accessed, which improves application startup time. `TransientGet` creates a new object on every access instead.
 
 #### Using `LazyGet` for Synchronous Dependencies
 
@@ -282,6 +283,30 @@ final database = await container.database.instance;
 ```
 
 Concurrent reads share one load. If the load fails, the next `instance` access tries again.
+
+#### Using `TransientGet` for a New Object on Every Access
+
+`LazyGet` is a lazy singleton: it creates one object and returns it every time. `TransientGet` caches nothing: every `instance` read calls the factory and returns a new object.
+
+```dart
+class RootContainer extends DependencyContainer {
+  RootContainer({required this.formController});
+
+  final TransientGet<FormController> formController;
+}
+
+class RootFactory extends DependencyFactory<RootContainer> {
+  @override
+  RootContainer create() => RootContainer(
+    formController: TransientGet(FormController.new),
+  );
+}
+
+final a = container.formController.instance;
+final b = container.formController.instance; // a different FormController
+```
+
+`TransientGet` has no `dispose()`: the container does not keep the objects it hands out, so whoever reads `instance` owns the object and disposes it.
 
 #### Disposing Lazy Dependencies
 

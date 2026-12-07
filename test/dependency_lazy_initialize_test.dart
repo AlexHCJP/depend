@@ -19,7 +19,60 @@ class _AsyncService {
   static Future<_AsyncService> init(String name) async => _AsyncService(name);
 }
 
+int _make() => 1;
+
 void main() {
+  group('TransientGet', () {
+    test('не вызывает фабрику до первого обращения', () {
+      var calls = 0;
+      TransientGet(() => ++calls);
+
+      expect(calls, 0);
+    });
+
+    test('создаёт новый объект при каждом обращении', () {
+      var calls = 0;
+      final transient = TransientGet(() {
+        calls++;
+        return _Service();
+      });
+
+      final a = transient.instance;
+      final b = transient.instance;
+
+      expect(calls, 2);
+      expect(identical(a, b), isFalse);
+    });
+
+    test('пробрасывает ошибку фабрики и пробует снова', () {
+      var fail = true;
+      final transient = TransientGet(() {
+        if (fail) throw StateError('boom');
+        return _Service();
+      });
+
+      expect(() => transient.instance, throwsStateError);
+      fail = false;
+      expect(transient.instance, isA<_Service>());
+    });
+
+    test('работает с nullable типом', () {
+      final values = [null, 1];
+      var i = 0;
+      final transient = TransientGet<int?>(() => values[i++]);
+
+      expect(transient.instance, isNull);
+      expect(transient.instance, 1);
+    });
+
+    test('const-конструктор с одной фабрикой даёт равные объекты', () {
+      expect(
+        identical(const TransientGet(_make), const TransientGet(_make)),
+        isTrue,
+      );
+    });
+  });
+
   group('LazyGet', () {
     test('не вызывает фабрику до первого обращения', () {
       var callCount = 0;

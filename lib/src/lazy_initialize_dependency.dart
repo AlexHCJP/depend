@@ -48,6 +48,25 @@ class LazyGet<T> implements LazyDisposable {
   }
 }
 
+/// Like [LazyGet], but creates a new object on every [instance] access.
+///
+/// Nothing is cached, so there is nothing to dispose: whoever reads
+/// [instance] owns the object it gets.
+/// ```dart
+/// final createForm = TransientGet(() => FormController());
+/// final a = container.createForm.instance;
+/// final b = container.createForm.instance; // a different FormController
+/// ```
+class TransientGet<T> {
+  /// Creates a [TransientGet] that calls [_factory] on every [instance] access.
+  const TransientGet(this._factory);
+
+  final T Function() _factory;
+
+  /// Returns a new instance created by the factory function.
+  T get instance => _factory();
+}
+
 /// A simple class for lazy initialization of dependencies that are created asynchronously.
 /// This class allows you to define a factory function that returns a [Future],
 /// which will be awaited only when the instance is accessed for the first time.
@@ -79,13 +98,11 @@ class LazyFutureGet<T> implements LazyDisposable {
   Future<T> _load() {
     late final Future<T> future;
     // ignore: join_return_with_assignment
-    future = Future.sync(_factory).catchError((
-      Object error,
-      StackTrace stackTrace,
-    ) {
-      if (identical(_future, future)) _future = null;
-      Error.throwWithStackTrace(error, stackTrace);
-    });
+    future = Future.sync(_factory)
+        .catchError((Object error, StackTrace stackTrace) {
+          if (identical(_future, future)) _future = null;
+          Error.throwWithStackTrace(error, stackTrace);
+        });
     return future;
   }
 
