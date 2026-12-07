@@ -1,3 +1,7 @@
+## 5.5.0
+
+* Add `TransientFutureGet`: like `LazyFutureGet`, but loads a new object on every `instance` access
+
 ## 5.4.0
 
 * Add `TransientGet`: like `LazyGet`, but creates a new object on every `instance` access

@@ -73,6 +73,7 @@
     - [Using `LazyGet` for Synchronous Dependencies](#using-lazyget-for-synchronous-dependencies)
     - [Using `LazyFutureGet` for Asynchronous Dependencies](#using-lazyfutureget-for-asynchronous-dependencies)
     - [Using `TransientGet` for a New Object on Every Access](#using-transientget-for-a-new-object-on-every-access)
+    - [Using `TransientFutureGet` for a New Async Object on Every Access](#using-transientfutureget-for-a-new-async-object-on-every-access)
     - [Disposing Lazy Dependencies](#disposing-lazy-dependencies)
 - [Example App](#example-app)
 - [Migration Guide](#migration-guide)
@@ -224,7 +225,7 @@ The scope creates the container once and disposes it when removed. Rebuilds keep
 
 ### Example 4: Lazy Initialization
 
-The library provides `LazyGet` and `LazyFutureGet` classes for lazy initialization of services. Dependencies are created only when they are first accessed, which improves application startup time. `TransientGet` creates a new object on every access instead.
+The library provides `LazyGet` and `LazyFutureGet` classes for lazy initialization of services. Dependencies are created only when they are first accessed, which improves application startup time. `TransientGet` and `TransientFutureGet` create a new object on every access instead.
 
 #### Using `LazyGet` for Synchronous Dependencies
 
@@ -307,6 +308,30 @@ final b = container.formController.instance; // a different FormController
 ```
 
 `TransientGet` has no `dispose()`: the container does not keep the objects it hands out, so whoever reads `instance` owns the object and disposes it.
+
+#### Using `TransientFutureGet` for a New Async Object on Every Access
+
+The async counterpart of `TransientGet`: every `instance` read calls the factory and returns a `Future` of a new object.
+
+```dart
+class RootContainer extends DependencyContainer {
+  RootContainer({required this.connection});
+
+  final TransientFutureGet<Connection> connection;
+}
+
+class RootFactory extends DependencyFactory<RootContainer> {
+  @override
+  RootContainer create() => RootContainer(
+    connection: TransientFutureGet(Connection.open),
+  );
+}
+
+final a = await container.connection.instance;
+final b = await container.connection.instance; // a different Connection
+```
+
+Concurrent reads do not share a load: each one calls the factory. A failed load is not remembered, so the next read tries again. Like `TransientGet`, it has no `dispose()`.
 
 #### Disposing Lazy Dependencies
 

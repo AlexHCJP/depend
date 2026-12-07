@@ -67,6 +67,28 @@ class TransientGet<T> {
   T get instance => _factory();
 }
 
+/// Like [LazyFutureGet], but loads a new object on every [instance] access.
+///
+/// Nothing is cached, so there is nothing to dispose: whoever reads
+/// [instance] owns the object it gets.
+/// ```dart
+/// final connect = TransientFutureGet(Connection.open);
+/// final a = await container.connect.instance;
+/// final b = await container.connect.instance; // a different Connection
+/// ```
+class TransientFutureGet<T> {
+  /// Creates a [TransientFutureGet] that calls [_factory] on every
+  /// [instance] access.
+  const TransientFutureGet(this._factory);
+
+  final Future<T> Function() _factory;
+
+  /// Returns a [Future] of a new instance created by the factory function.
+  ///
+  /// A synchronous throw in the factory comes back as a failed [Future].
+  Future<T> get instance => Future.sync(_factory);
+}
+
 /// A simple class for lazy initialization of dependencies that are created asynchronously.
 /// This class allows you to define a factory function that returns a [Future],
 /// which will be awaited only when the instance is accessed for the first time.

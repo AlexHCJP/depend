@@ -22,6 +22,65 @@ class _AsyncService {
 int _make() => 1;
 
 void main() {
+  group('TransientFutureGet', () {
+    test('не вызывает фабрику до первого обращения', () {
+      var calls = 0;
+      TransientFutureGet(() async => ++calls);
+
+      expect(calls, 0);
+    });
+
+    test('загружает новый объект при каждом обращении', () async {
+      var calls = 0;
+      final transient = TransientFutureGet(() async {
+        calls++;
+        return _Service();
+      });
+
+      final a = await transient.instance;
+      final b = await transient.instance;
+
+      expect(calls, 2);
+      expect(identical(a, b), isFalse);
+    });
+
+    test('одновременные обращения не делят загрузку', () async {
+      var calls = 0;
+      final transient = TransientFutureGet(() async {
+        calls++;
+        return _Service();
+      });
+
+      final results = await Future.wait([
+        transient.instance,
+        transient.instance,
+      ]);
+
+      expect(calls, 2);
+      expect(identical(results[0], results[1]), isFalse);
+    });
+
+    test('ошибка не запоминается, следующее обращение пробует снова', () async {
+      var fail = true;
+      final transient = TransientFutureGet(() async {
+        if (fail) throw StateError('boom');
+        return _Service();
+      });
+
+      await expectLater(transient.instance, throwsStateError);
+      fail = false;
+      expect(await transient.instance, isA<_Service>());
+    });
+
+    test('синхронный throw в фабрике приходит как упавший Future', () async {
+      final transient = TransientFutureGet<int>(() => throw StateError('boom'));
+
+      late Future<int> future;
+      expect(() => future = transient.instance, returnsNormally);
+      await expectLater(future, throwsStateError);
+    });
+  });
+
   group('TransientGet', () {
     test('не вызывает фабрику до первого обращения', () {
       var calls = 0;
