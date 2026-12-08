@@ -1,3 +1,7 @@
+## 5.5.1
+
+* Repository moved to https://github.com/bangertstudio-kz/depend
+
 ## 5.5.0
 
 * Add `TransientFutureGet`: like `LazyFutureGet`, but loads a new object on every `instance` access

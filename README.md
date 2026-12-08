@@ -14,29 +14,29 @@
   <a href="https://pub.dev/packages/depend">
     <img src="https://img.shields.io/pub/dm/depend?style=flat&color=blue&logo=dart&label=Downloads" alt="Pub Monthly Downloads" />
   </a>
-  <a href="https://github.com/AlexHCJP/depend">
-    <img src="https://img.shields.io/github/stars/AlexHCJP/depend?style=flat&logo=github&colorB=deeppink&label=Stars" alt="Star on Github" />
+  <a href="https://github.com/bangertstudio-kz/depend">
+    <img src="https://img.shields.io/github/stars/bangertstudio-kz/depend?style=flat&logo=github&colorB=deeppink&label=Stars" alt="Star on Github" />
   </a>
-  <a href="https://github.com/AlexHCJP/depend">
-    <img src="https://img.shields.io/github/forks/AlexHCJP/depend?color=orange&label=Forks&logo=github" alt="Forks on Github" />
+  <a href="https://github.com/bangertstudio-kz/depend">
+    <img src="https://img.shields.io/github/forks/bangertstudio-kz/depend?color=orange&label=Forks&logo=github" alt="Forks on Github" />
   </a>
-  <a href="https://github.com/AlexHCJP/depend/graphs/contributors">
-    <img src="https://img.shields.io/github/contributors/AlexHCJP/depend?style=flat&logo=github&colorB=yellow&label=Contributors" alt="Contributors" />
+  <a href="https://github.com/bangertstudio-kz/depend/graphs/contributors">
+    <img src="https://img.shields.io/github/contributors/bangertstudio-kz/depend?style=flat&logo=github&colorB=yellow&label=Contributors" alt="Contributors" />
   </a>
-  <a href="https://github.com/AlexHCJP/depend/issues">
-    <img src="https://img.shields.io/github/issues/AlexHCJP/depend?label=Issues&logo=github&color=purple" alt="Issues" />
+  <a href="https://github.com/bangertstudio-kz/depend/issues">
+    <img src="https://img.shields.io/github/issues/bangertstudio-kz/depend?label=Issues&logo=github&color=purple" alt="Issues" />
   </a>
-  <a href="https://github.com/AlexHCJP/depend/actions/workflows/checkout.yml">
-    <img src="https://github.com/AlexHCJP/depend/actions/workflows/checkout.yml/badge.svg" alt="Build Status" />
+  <a href="https://github.com/bangertstudio-kz/depend/actions/workflows/checkout.yml">
+    <img src="https://github.com/bangertstudio-kz/depend/actions/workflows/checkout.yml/badge.svg" alt="Build Status" />
   </a>
   <a href="https://codecov.io/gh/AlexHCJP/depend">
     <img src="https://img.shields.io/codecov/c/github/AlexHCJP/depend?label=Coverage&logo=codecov" alt="Coverage" />
   </a>
-  <a href="https://github.com/AlexHCJP/depend">
-    <img src="https://img.shields.io/github/languages/code-size/AlexHCJP/depend?logo=github&color=blue&label=Size" alt="Code size" />
+  <a href="https://github.com/bangertstudio-kz/depend">
+    <img src="https://img.shields.io/github/languages/code-size/bangertstudio-kz/depend?logo=github&color=blue&label=Size" alt="Code size" />
   </a>
-  <a href="https://github.com/AlexHCJP/depend/blob/HEAD/LICENSE">
-    <img src="https://img.shields.io/github/license/AlexHCJP/depend?label=License&color=red&logo=Leanpub" alt="License" />
+  <a href="https://github.com/bangertstudio-kz/depend/blob/HEAD/LICENSE">
+    <img src="https://img.shields.io/github/license/bangertstudio-kz/depend?label=License&color=red&logo=Leanpub" alt="License" />
   </a>
   <a href="https://pub.dev/packages/depend">
     <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-blue.svg?logo=flutter" alt="Platform" />
